@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ⚽ FootRate — Django Football Rating App
 
 ## Quick Start
@@ -70,3 +71,6 @@ footrate/
         ├── form.html (shared add/edit)
         └── confirm_delete.html
 ```
+=======
+# django_football_rate
+>>>>>>> 4cabb99418cf2d920ba01d5a47f70734b2b8838d
