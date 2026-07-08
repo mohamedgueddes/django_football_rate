@@ -1,0 +1,75 @@
+{% extends 'ratings/base.html' %}
+{% load team_tags %}
+{% block title %}Home — FootRate{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="hero">
+    <h1>FootRate</h1>
+    <p>Rate your players match by match, track every performance, and crown the Man of the Match.</p>
+    <div class="hero-btns">
+      <a href="{% url 'match_list' %}" class="btn btn-gold">View Matches</a>
+      <a href="{% url 'team_list' %}"  class="btn btn-ghost">Browse Teams</a>
+      {% if user.username == 'admin' %}
+        <a href="{% url 'match_add' %}" class="btn btn-green">+ Add Match</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num">{{ teams.count }}</div><div class="stat-lbl">Teams</div></div>
+    <div class="stat-box"><div class="stat-num">{{ total_players }}</div><div class="stat-lbl">Players</div></div>
+    <div class="stat-box"><div class="stat-num">{{ total_matches }}</div><div class="stat-lbl">Matches</div></div>
+    <div class="stat-box"><div class="stat-num" style="font-size:20px;padding-top:6px;">SQLite3</div><div class="stat-lbl">Database</div></div>
+  </div>
+
+  <div class="two-col">
+
+    <!-- Teams -->
+    <div class="card">
+      <div class="card-header">
+        Teams
+        <a href="{% url 'team_list' %}" class="btn btn-ghost btn-sm">All teams →</a>
+      </div>
+      {% for team in teams %}
+        <a href="{% url 'team_detail' team.pk %}" style="display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--border);transition:background .1s;" onmouseover="this.style.background='rgba(255,255,255,.025)'" onmouseout="this.style.background=''">
+          {% if team.logo %}
+            <img src="{{ team|team_logo_url }}" alt="{{ team.name }}" class="team-logo">
+          {% else %}
+            <div class="badge-circle" style="background:{{ team.color }}">{{ team.short_name }}</div>
+          {% endif %}
+          <div style="flex:1">
+            <div style="font-weight:600;">{{ team.name }}</div>
+            <div style="font-size:11px;color:var(--muted);">{{ team.league }} · {{ team.player_count }} players</div>
+          </div>
+        </a>
+      {% empty %}
+        <div style="padding:22px;text-align:center;color:var(--muted);">No teams yet.</div>
+      {% endfor %}
+    </div>
+
+    <!-- Recent matches -->
+    <div class="card">
+      <div class="card-header">
+        Recent Matches
+        <a href="{% url 'match_list' %}" class="btn btn-ghost btn-sm">All matches →</a>
+      </div>
+      {% for match in recent %}
+        <a href="{% url 'match_detail' match.pk %}" style="display:block;padding:13px 18px;border-bottom:1px solid var(--border);transition:background .1s;" onmouseover="this.style.background='rgba(255,255,255,.025)'" onmouseout="this.style.background=''">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-weight:600;font-size:13px;">{{ match.home_team.name }}</span>
+            <span class="score-pill">{{ match.home_goals }}–{{ match.away_goals }}</span>
+            <span style="font-weight:600;font-size:13px;">{{ match.away_team.name }}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">{{ match.date }} · {{ match.competition }}</div>
+          {% if match.man_of_match %}<div style="font-size:11px;color:var(--gold);">⭐ {{ match.man_of_match.name }}</div>{% endif %}
+        </a>
+      {% empty %}
+        <div style="padding:22px;text-align:center;color:var(--muted);">No matches yet.</div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

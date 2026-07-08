@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}FootRate{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'ratings/css/style.css' %}" />
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="{% url 'home' %}">⚽ FootRate</a>
+
+  <div class="nav-links">
+    <a href="{% url 'home' %}"        {% if request.resolver_match.url_name == 'home' %}class="active"{% endif %}>Home</a>
+    <a href="{% url 'team_list' %}"   {% if 'team' in request.resolver_match.url_name %}class="active"{% endif %}>Teams</a>
+    <a href="{% url 'player_list' %}" {% if 'player' in request.resolver_match.url_name %}class="active"{% endif %}>Players</a>
+    <a href="{% url 'match_list' %}"  {% if 'match' in request.resolver_match.url_name %}class="active"{% endif %}>Matches</a>
+  </div>
+
+  <div class="nav-right">
+    {% if user.is_authenticated %}
+      {% if user.username == 'admin' %}
+        <span class="badge-admin">ADMIN</span>
+      {% else %}
+        <span class="badge-user">{{ user.username }}</span>
+      {% endif %}
+      <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm">Logout</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% if messages %}
+  <div class="container" style="padding-bottom:0">
+    <ul class="messages">
+      {% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+<footer>FootRate &copy; 2025 — Django MVT · SQLite3 · Python</footer>
+</body>
+</html>

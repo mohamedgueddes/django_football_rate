@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login — FootRate</title>
+  <link rel="stylesheet" href="{% static 'ratings/css/style.css' %}" />
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-box">
+
+    <div class="auth-logo">⚽ FootRate</div>
+    <p class="auth-sub">Sign in to rate players and follow matches</p>
+
+    <!-- Tab toggle -->
+    <div class="auth-tabs">
+      <div class="auth-tab active">Login</div>
+      <a href="{% url 'signup' %}" class="auth-tab">Sign Up</a>
+    </div>
+
+    {% if messages %}
+      <ul class="messages">
+        {% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label>Username</label>
+        <input type="text" name="username" class="form-input" placeholder="Your username" autofocus required />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" class="form-input" placeholder="••••••••" required />
+      </div>
+      <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center;padding:11px;margin-top:4px;">
+        Sign In
+      </button>
+    </form>
+
+    <p class="auth-foot">No account? <a href="{% url 'signup' %}">Sign up here</a></p>
+
+  </div>
+</div>
+</body>
+</html>

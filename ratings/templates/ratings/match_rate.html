@@ -1,0 +1,158 @@
+{% extends 'ratings/base.html' %}
+{% load team_tags %}
+{% block title %}Rate Players — FootRate{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Score header -->
+  <div class="match-hero" style="margin-bottom:28px;">
+    <div class="teams-row">
+      <div>
+        {% if match.home_team.logo %}
+          <img src="{{ match.home_team|team_logo_url }}" alt="{{ match.home_team.name }}" class="team-logo" style="width:48px;height:48px;margin:0 auto 6px;">
+        {% else %}
+          <div class="badge-circle" style="background:{{ match.home_team.color }};width:48px;height:48px;margin:0 auto 6px;">{{ match.home_team.short_name }}</div>
+        {% endif %}
+        <div class="team-name">{{ match.home_team.name }}</div>
+      </div>
+      <div>
+        <div class="big-score" style="font-size:48px;">{{ match.home_goals }} – {{ match.away_goals }}</div>
+        <div class="meta">{{ match.date }} · {{ match.competition }}</div>
+      </div>
+      <div>
+        {% if match.away_team.logo %}
+          <img src="{{ match.away_team|team_logo_url }}" alt="{{ match.away_team.name }}" class="team-logo" style="width:48px;height:48px;margin:0 auto 6px;">
+        {% else %}
+          <div class="badge-circle" style="background:{{ match.away_team.color }};width:48px;height:48px;margin:0 auto 6px;">{{ match.away_team.short_name }}</div>
+        {% endif %}
+        <div class="team-name">{{ match.away_team.name }}</div>
+      </div>
+    </div>
+  </div>
+
+  <form method="post" id="rateForm">
+    {% csrf_token %}
+
+    <!-- Home team -->
+    {% if home_players %}
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:14px;color:var(--text);">
+        {{ match.home_team.name }}
+      </h2>
+      <div class="grid-3" style="margin-bottom:28px;">
+        {% for p in home_players %}
+          <div class="rating-card" id="card-{{ p.pk }}">
+            <div class="player-top">
+              <div class="avatar-placeholder" style="background:{{ match.home_team.color }};">{{ p.initials }}</div>
+              <div>
+                <div class="player-name">{{ p.name }}</div>
+                <div class="player-sub"><span class="pos pos-{{ p.position }}">{{ p.position }}</span> · #{{ p.number }}</div>
+              </div>
+            </div>
+            <!-- Stars -->
+            <div class="stars" id="stars-{{ p.pk }}">
+              {% for i in stars %}
+                <span class="star {% if existing|default_if_none:0 %}{% endif %}"
+                      data-val="{{ i }}"
+                      onclick="rate({{ p.pk }}, {{ i }})"
+                      onmouseover="hover({{ p.pk }}, {{ i }})"
+                      onmouseout="unhover({{ p.pk }})">★</span>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="r_{{ p.pk }}" id="r_{{ p.pk }}" value="{{ existing|default_if_none:'' }}" />
+            <!-- MOTM -->
+            <label class="motm-label">
+              <input type="radio" name="motm" value="{{ p.pk }}"
+                     {% if match.man_of_match.pk == p.pk %}checked{% endif %}
+                     onchange="selectMotm({{ p.pk }})" />
+              Man of the Match ⭐
+            </label>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--muted);margin-bottom:20px;">No players in {{ match.home_team.name }} — <a href="{% url 'player_add' %}" style="color:var(--gold);">add some</a>.</p>
+    {% endif %}
+
+    <!-- Away team -->
+    {% if away_players %}
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;margin-bottom:14px;color:var(--text);">
+        {{ match.away_team.name }}
+      </h2>
+      <div class="grid-3" style="margin-bottom:28px;">
+        {% for p in away_players %}
+          <div class="rating-card" id="card-{{ p.pk }}">
+            <div class="player-top">
+              <div class="avatar-placeholder" style="background:{{ match.away_team.color }};">{{ p.initials }}</div>
+              <div>
+                <div class="player-name">{{ p.name }}</div>
+                <div class="player-sub"><span class="pos pos-{{ p.position }}">{{ p.position }}</span> · #{{ p.number }}</div>
+              </div>
+            </div>
+            <div class="stars" id="stars-{{ p.pk }}">
+              {% for i in stars %}
+                <span class="star"
+                      data-val="{{ i }}"
+                      onclick="rate({{ p.pk }}, {{ i }})"
+                      onmouseover="hover({{ p.pk }}, {{ i }})"
+                      onmouseout="unhover({{ p.pk }})">★</span>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="r_{{ p.pk }}" id="r_{{ p.pk }}" value="" />
+            <label class="motm-label">
+              <input type="radio" name="motm" value="{{ p.pk }}"
+                     {% if match.man_of_match.pk == p.pk %}checked{% endif %}
+                     onchange="selectMotm({{ p.pk }})" />
+              Man of the Match ⭐
+            </label>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--muted);margin-bottom:20px;">No players in {{ match.away_team.name }} — <a href="{% url 'player_add' %}" style="color:var(--gold);">add some</a>.</p>
+    {% endif %}
+
+    <div style="display:flex;gap:10px;">
+      <button type="submit" class="btn btn-gold" style="padding:12px 32px;font-size:15px;">Save Ratings</button>
+      <a href="{% url 'match_list' %}" class="btn btn-ghost">Cancel</a>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  // saved[playerId] = rating value
+  const saved = {};
+
+  function rate(pid, val) {
+    saved[pid] = val;
+    document.getElementById('r_' + pid).value = val;
+    paint(pid, val);
+  }
+
+  function hover(pid, val)   { paint(pid, val); }
+  function unhover(pid)      { paint(pid, saved[pid] || 0); }
+
+  function paint(pid, val) {
+    document.querySelectorAll('#stars-' + pid + ' .star').forEach((s, i) => {
+      s.classList.toggle('on', i < val);
+    });
+  }
+
+  function selectMotm(pid) {
+    document.querySelectorAll('.rating-card').forEach(c => c.classList.remove('motm-selected'));
+    document.getElementById('card-' + pid).classList.add('motm-selected');
+  }
+
+  // Restore existing ratings on page load
+  {% for p in home_players %}
+    {% if existing %}
+      {% with val=existing|default_if_none:0 %}{% endwith %}
+    {% endif %}
+  {% endfor %}
+
+  // Restore MOTM highlight on load
+  const checkedMotm = document.querySelector('input[name="motm"]:checked');
+  if (checkedMotm) selectMotm(parseInt(checkedMotm.value));
+</script>
+{% endblock %}

@@ -1,0 +1,248 @@
+{% extends 'ratings/base.html' %}
+{% load team_tags %}
+{% block title %}Match — FootRate{% endblock %}
+
+{% block content %}
+<div class="container">
+  <a href="{% url 'match_list' %}" class="btn btn-ghost btn-sm" style="margin-bottom:18px;display:inline-flex;">← Matches</a>
+
+  <!-- Score hero -->
+  <div class="match-hero">
+    <div class="teams-row">
+      <div>
+        {% if match.home_team.logo %}
+          <img src="{{ match.home_team|team_logo_url }}" alt="{{ match.home_team.name }}" class="team-logo" style="width:50px;height:50px;margin:0 auto 7px;">
+        {% else %}
+          <div class="badge-circle" style="background:{{ match.home_team.color }};width:50px;height:50px;margin:0 auto 7px;">{{ match.home_team.short_name }}</div>
+        {% endif %}
+        <div class="team-name">{{ match.home_team.name }}</div>
+      </div>
+      <div>
+        <div class="big-score">{{ match.home_goals }} – {{ match.away_goals }}</div>
+        <div class="meta">{{ match.date }} · {{ match.competition }}</div>
+      </div>
+      <div>
+        {% if match.away_team.logo %}
+          <img src="{{ match.away_team|team_logo_url }}" alt="{{ match.away_team.name }}" class="team-logo" style="width:50px;height:50px;margin:0 auto 7px;">
+        {% else %}
+          <div class="badge-circle" style="background:{{ match.away_team.color }};width:50px;height:50px;margin:0 auto 7px;">{{ match.away_team.short_name }}</div>
+        {% endif %}
+        <div class="team-name">{{ match.away_team.name }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOTM banner -->
+  {% if match.man_of_match %}
+    <div class="motm-banner">
+      <span style="font-size:20px;">⭐</span>
+      Man of the Match: <strong style="font-size:15px;">{{ match.man_of_match.name }}</strong>
+      <span style="color:rgba(245,158,11,.6);font-size:12px;">{{ match.man_of_match.team.name }}</span>
+    </div>
+  {% endif %}
+
+  <!-- ── USER: rate players ── -->
+  {% if user.username != 'admin' %}
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-header">
+        Rate Players
+        <span style="font-size:12px;color:var(--muted);font-family:'Inter',sans-serif;font-weight:400;">Click stars · add a comment</span>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+
+          <!-- Home team -->
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;margin-bottom:10px;">{{ match.home_team.name }}</div>
+          <div class="grid-3" style="margin-bottom:20px;">
+            {% for d in home_data %}
+              {% with p=d.player ur=d.user_rating %}
+                <div class="rating-card {% if ur %}rated{% endif %}" id="card-{{ p.pk }}">
+                  <div class="player-top">
+                    <div class="avatar-ph" style="background:{{ match.home_team.color }};">{{ p.initials }}</div>
+                    <div>
+                      <div class="player-name">{{ p.name }}</div>
+                      <div class="player-sub"><span class="pos pos-{{ p.position }}">{{ p.position }}</span> · #{{ p.number }}</div>
+                    </div>
+                  </div>
+
+                  <!-- Stars -->
+                  <div class="stars" id="stars-{{ p.pk }}">
+                    {% for i in stars %}
+                      <span class="star {% if ur and i <= ur.rating %}on{% endif %}"
+                            data-val="{{ i }}"
+                            onclick="rate({{ p.pk }}, {{ i }})"
+                            onmouseover="hov({{ p.pk }}, {{ i }})"
+                            onmouseout="unhov({{ p.pk }})">★</span>
+                    {% endfor %}
+                  </div>
+                  <input type="hidden" name="r_{{ p.pk }}" id="r_{{ p.pk }}" value="{{ ur.rating|default:'' }}" />
+
+                  <!-- Comment -->
+                  <input type="text" name="c_{{ p.pk }}" class="form-input" style="margin-top:6px;font-size:12px;padding:6px 10px;"
+                         placeholder="Comment…" maxlength="200" value="{{ ur.comment|default:'' }}" />
+
+                  <!-- Avg from all users -->
+                  {% if d.avg %}
+                    <div class="avg-row" style="margin-top:6px;">
+                      Community avg:
+                      <span class="avg-num {% if d.avg >= 4 %}avg-green{% elif d.avg >= 3 %}avg-gold{% else %}avg-red{% endif %}" style="font-size:17px;">{{ d.avg }}</span>/5
+                      <span style="font-size:11px;">({{ d.count }} vote{{ d.count|pluralize }})</span>
+                    </div>
+                  {% endif %}
+
+                  <!-- Comments from others -->
+                  {% if d.comments %}
+                    <div class="comment-list">
+                      {% for r in d.comments|slice:":3" %}
+                        <div class="comment-chip"><span>{{ r.user.username }}:</span> {{ r.comment }}</div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endwith %}
+            {% endfor %}
+          </div>
+
+          <!-- Away team -->
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;margin-bottom:10px;">{{ match.away_team.name }}</div>
+          <div class="grid-3" style="margin-bottom:20px;">
+            {% for d in away_data %}
+              {% with p=d.player ur=d.user_rating %}
+                <div class="rating-card {% if ur %}rated{% endif %}" id="card-{{ p.pk }}">
+                  <div class="player-top">
+                    <div class="avatar-ph" style="background:{{ match.away_team.color }};">{{ p.initials }}</div>
+                    <div>
+                      <div class="player-name">{{ p.name }}</div>
+                      <div class="player-sub"><span class="pos pos-{{ p.position }}">{{ p.position }}</span> · #{{ p.number }}</div>
+                    </div>
+                  </div>
+                  <div class="stars" id="stars-{{ p.pk }}">
+                    {% for i in stars %}
+                      <span class="star {% if ur and i <= ur.rating %}on{% endif %}"
+                            data-val="{{ i }}"
+                            onclick="rate({{ p.pk }}, {{ i }})"
+                            onmouseover="hov({{ p.pk }}, {{ i }})"
+                            onmouseout="unhov({{ p.pk }})">★</span>
+                    {% endfor %}
+                  </div>
+                  <input type="hidden" name="r_{{ p.pk }}" id="r_{{ p.pk }}" value="{{ ur.rating|default:'' }}" />
+                  <input type="text" name="c_{{ p.pk }}" class="form-input" style="margin-top:6px;font-size:12px;padding:6px 10px;"
+                         placeholder="Comment…" maxlength="200" value="{{ ur.comment|default:'' }}" />
+                  {% if d.avg %}
+                    <div class="avg-row" style="margin-top:6px;">
+                      Community avg:
+                      <span class="avg-num {% if d.avg >= 4 %}avg-green{% elif d.avg >= 3 %}avg-gold{% else %}avg-red{% endif %}" style="font-size:17px;">{{ d.avg }}</span>/5
+                      <span style="font-size:11px;">({{ d.count }} vote{{ d.count|pluralize }})</span>
+                    </div>
+                  {% endif %}
+                  {% if d.comments %}
+                    <div class="comment-list">
+                      {% for r in d.comments|slice:":3" %}
+                        <div class="comment-chip"><span>{{ r.user.username }}:</span> {{ r.comment }}</div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endwith %}
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-gold" style="padding:11px 32px;">Save My Ratings</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- ── ADMIN: set Man of the Match + view all ratings ── -->
+  {% if user.username == 'admin' %}
+    <div style="display:flex;gap:8px;margin-bottom:20px;">
+      <a href="{% url 'match_edit' match.pk %}"   class="btn btn-ghost">Edit Match</a>
+      <a href="{% url 'match_delete' match.pk %}" class="btn btn-danger">Delete</a>
+    </div>
+
+    <div class="admin-section" style="margin-bottom:24px;">
+      <div class="admin-section-label">⚙ Set Man of the Match</div>
+      <form method="post" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        {% csrf_token %}
+        <select name="motm" class="form-input" style="width:auto;flex:1;min-width:200px;">
+          <option value="">— None —</option>
+          {% for p in all_players %}
+            <option value="{{ p.pk }}" {% if match.man_of_match == p %}selected{% endif %}>{{ p.name }} ({{ p.team.name }})</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-gold">Set MOTM</button>
+      </form>
+    </div>
+
+    <!-- Ratings overview -->
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">{{ match.home_team.name }} — Ratings</div>
+        <div style="padding:0 16px;">
+          {% for d in home_data %}
+            <div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);">
+              <div class="avatar-ph" style="background:{{ match.home_team.color }};">{{ d.player.initials }}</div>
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:13px;">{{ d.player.name }}</div>
+                <span class="pos pos-{{ d.player.position }}">{{ d.player.position }}</span>
+              </div>
+              <div style="text-align:right;">
+                {% if d.avg %}
+                  <div class="avg-num {% if d.avg >= 4 %}avg-green{% elif d.avg >= 3 %}avg-gold{% else %}avg-red{% endif %}">{{ d.avg }}/5</div>
+                  <div style="font-size:11px;color:var(--muted);">{{ d.count }} vote{{ d.count|pluralize }}</div>
+                {% else %}
+                  <span style="color:var(--muted);font-size:12px;">No ratings yet</span>
+                {% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <p style="padding:18px;text-align:center;color:var(--muted);">No players.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">{{ match.away_team.name }} — Ratings</div>
+        <div style="padding:0 16px;">
+          {% for d in away_data %}
+            <div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);">
+              <div class="avatar-ph" style="background:{{ match.away_team.color }};">{{ d.player.initials }}</div>
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:13px;">{{ d.player.name }}</div>
+                <span class="pos pos-{{ d.player.position }}">{{ d.player.position }}</span>
+              </div>
+              <div style="text-align:right;">
+                {% if d.avg %}
+                  <div class="avg-num {% if d.avg >= 4 %}avg-green{% elif d.avg >= 3 %}avg-gold{% else %}avg-red{% endif %}">{{ d.avg }}/5</div>
+                  <div style="font-size:11px;color:var(--muted);">{{ d.count }} vote{{ d.count|pluralize }}</div>
+                {% else %}
+                  <span style="color:var(--muted);font-size:12px;">No ratings yet</span>
+                {% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <p style="padding:18px;text-align:center;color:var(--muted);">No players.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+
+<script>
+const saved = {};
+function rate(pid, val)  { saved[pid] = val; document.getElementById('r_' + pid).value = val; paint(pid, val); }
+function hov(pid, val)   { paint(pid, val); }
+function unhov(pid)      { paint(pid, saved[pid] || 0); }
+function paint(pid, val) {
+  document.querySelectorAll('#stars-' + pid + ' .star').forEach((s, i) => s.classList.toggle('on', i < val));
+}
+// restore saved values on load
+document.querySelectorAll('[id^="r_"]').forEach(inp => {
+  const pid = inp.id.replace('r_', '');
+  const val = parseInt(inp.value);
+  if (val) { saved[pid] = val; paint(pid, val); }
+});
+</script>
+{% endblock %}

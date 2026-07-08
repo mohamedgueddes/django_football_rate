@@ -1,0 +1,71 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign Up — FootRate</title>
+  <link rel="stylesheet" href="{% static 'ratings/css/style.css' %}" />
+</head>
+
+<body>
+  <div class="auth-page">
+    <div class="auth-box">
+
+      <div class="auth-logo">⚽ FootRate</div>
+      <p class="auth-sub">Create a free account to rate players</p>
+
+      <!-- Tab toggle -->
+      <div class="auth-tabs">
+        <a href="{% url 'login' %}" class="auth-tab">Login</a>
+        <div class="auth-tab active">Sign Up</div>
+      </div>
+
+      {% if form.non_field_errors %}
+      <div class="form-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="field">
+          <label>Username</label>
+          <input type="text" name="username" class="form-input" placeholder="Choose a username" autofocus required
+            value="{{ form.username.value|default:'' }}" />
+          {% if form.username.errors %}<div class="field-error">{{ form.username.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <input type="password" name="password" class="form-input" placeholder="••••••••" required />
+          {% if form.password.errors %}<div class="field-error">{{ form.password.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="field">
+          <label>Confirm Password</label>
+          <input type="password" name="password2" class="form-input" placeholder="••••••••" required />
+          {% if form.password2.errors %}<div class="field-error">{{ form.password2.errors.0 }}</div>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-green"
+          style="width:100%;justify-content:center;padding:11px;margin-top:4px;">
+          Create Account
+        </button>
+      </form>
+
+      <p class="auth-foot">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+
+      <!-- Info box -->
+      <div
+        style="margin-top:18px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;color:var(--muted);text-align:center;line-height:1.7;">
+        Regular accounts can <strong style="color:var(--text);">rate players</strong> and <strong
+          style="color:var(--text);">leave comments</strong>
+
+      </div>
+
+    </div>
+  </div>
+</body>
+
+</html>

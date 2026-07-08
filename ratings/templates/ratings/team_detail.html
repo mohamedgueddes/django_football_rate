@@ -1,0 +1,85 @@
+{% extends 'ratings/base.html' %}
+{% load team_tags %}
+{% block title %}{{ team.name }} — FootRate{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap;">
+    <a href="{% url 'team_list' %}" class="btn btn-ghost btn-sm">← Teams</a>
+    {% if team.logo %}
+      <img src="{{ team|team_logo_url }}" alt="{{ team.name }}" class="team-logo" style="width:52px;height:52px;">
+    {% else %}
+      <div class="badge-circle" style="background:{{ team.color }};width:52px;height:52px;font-size:15px;">{{ team.short_name }}</div>
+    {% endif %}
+    <div>
+      <h1 class="page-title" style="margin-bottom:2px;">{{ team.name }}</h1>
+      <span style="color:var(--muted);font-size:12px;">{{ team.league }}</span>
+    </div>
+    {% if user.username == 'admin' %}
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <a href="{% url 'team_edit' team.pk %}"   class="btn btn-ghost btn-sm">Edit</a>
+        <a href="{% url 'team_delete' team.pk %}" class="btn btn-danger btn-sm">Delete</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Squad table -->
+    <div class="card">
+      <div class="card-header">
+        Squad ({{ players.count }})
+        {% if user.username == 'admin' %}
+          <a href="{% url 'player_add' %}" class="btn btn-green btn-sm">+ Add Player</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Pos</th><th>Nationality</th>{% if user.username == 'admin' %}<th></th>{% endif %}</tr>
+          </thead>
+          <tbody>
+            {% for p in players %}
+              <tr>
+                <td style="color:var(--muted);font-weight:700;">{{ p.number }}</td>
+                <td style="font-weight:600;">
+                  <div class="avatar-ph" style="background:{{ team.color }};margin-right:8px;">{{ p.initials }}</div>
+                  {{ p.name }}
+                </td>
+                <td><span class="pos pos-{{ p.position }}">{{ p.position }}</span></td>
+                <td style="color:var(--muted);">{{ p.nationality|default:"—" }}</td>
+                {% if user.username == 'admin' %}
+                  <td style="white-space:nowrap;">
+                    <a href="{% url 'player_edit' p.pk %}"   class="btn btn-ghost btn-sm">Edit</a>
+                    <a href="{% url 'player_delete' p.pk %}" class="btn btn-danger btn-sm">Del</a>
+                  </td>
+                {% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:28px;">No players yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Matches -->
+    <div class="card">
+      <div class="card-header">Recent Matches</div>
+      {% for match in matches %}
+        <a href="{% url 'match_detail' match.pk %}" style="display:block;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .1s;" onmouseover="this.style.background='rgba(255,255,255,.025)'" onmouseout="this.style.background=''">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-weight:600;font-size:12px;">{{ match.home_team.short_name }}</span>
+            <span class="score-pill" style="font-size:15px;padding:1px 9px;">{{ match.home_goals }}–{{ match.away_goals }}</span>
+            <span style="font-weight:600;font-size:12px;">{{ match.away_team.short_name }}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">{{ match.date }} · {{ match.competition }}</div>
+        </a>
+      {% empty %}
+        <div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">No matches yet.</div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

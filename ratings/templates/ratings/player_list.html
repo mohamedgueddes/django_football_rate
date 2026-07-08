@@ -1,0 +1,97 @@
+{% extends 'ratings/base.html' %}
+{% load team_tags %}
+{% block title %}Players — FootRate{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Players</h1>
+    {% if user.username == 'admin' %}
+      <a href="{% url 'player_add' %}" class="btn btn-green">+ Add Player</a>
+    {% endif %}
+  </div>
+
+  <form method="get" class="search-row">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by name or nationality…" />
+    <select name="team">
+      <option value="">All Teams</option>
+      {% for t in teams %}
+        <option value="{{ t.pk }}" {% if team_filter == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="pos">
+      <option value="">All Positions</option>
+      {% for val, label in positions %}
+        <option value="{{ val }}" {% if pos_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-gold">Filter</button>
+    <a href="{% url 'player_list' %}" class="btn btn-ghost">Clear</a>
+  </form>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Player</th><th>Team</th><th>Position</th><th>Nationality</th><th>Avg Rating</th>
+            {% if user.username == 'admin' %}<th>Actions</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in page %}
+            <tr>
+              <td style="color:var(--muted);font-weight:700;">{{ p.number }}</td>
+              <td style="font-weight:600;">
+                <div class="avatar-ph" style="background:{{ p.team.color }};margin-right:8px;">{{ p.initials }}</div>
+                {{ p.name }}
+              </td>
+              <td>
+                <a href="{% url 'team_detail' p.team.pk %}" style="display:flex;align-items:center;gap:6px;">
+                  {% if p.team.logo %}
+                    <img src="{{ p.team|team_logo_url }}" alt="{{ p.team.name }}" style="width:18px;height:18px;object-fit:contain;">
+                  {% else %}
+                    <div style="width:9px;height:9px;border-radius:50%;background:{{ p.team.color }};"></div>
+                  {% endif %}
+                  {{ p.team.name }}
+                </a>
+              </td>
+              <td><span class="pos pos-{{ p.position }}">{{ p.position }}</span></td>
+              <td style="color:var(--muted);">{{ p.nationality|default:"—" }}</td>
+              <td>
+                {% with avg=p.avg_rating %}
+                  {% if avg %}
+                    <span class="avg-num {% if avg >= 4 %}avg-green{% elif avg >= 3 %}avg-gold{% else %}avg-red{% endif %}">{{ avg }}</span>
+                    <span style="font-size:11px;color:var(--muted);">/5</span>
+                  {% else %}
+                    <span style="color:var(--muted);font-size:12px;">—</span>
+                  {% endif %}
+                {% endwith %}
+              </td>
+              {% if user.username == 'admin' %}
+                <td style="white-space:nowrap;">
+                  <a href="{% url 'player_edit' p.pk %}"   class="btn btn-ghost btn-sm">Edit</a>
+                  <a href="{% url 'player_delete' p.pk %}" class="btn btn-danger btn-sm">Delete</a>
+                </td>
+              {% endif %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:36px;">No players found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page.has_other_pages %}
+    <div class="pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ q }}&team={{ team_filter }}&pos={{ pos_filter }}">‹</a>{% endif %}
+      {% for n in page.paginator.page_range %}
+        {% if page.number == n %}<span class="current">{{ n }}</span>
+        {% else %}<a href="?page={{ n }}&q={{ q }}&team={{ team_filter }}&pos={{ pos_filter }}">{{ n }}</a>{% endif %}
+      {% endfor %}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ q }}&team={{ team_filter }}&pos={{ pos_filter }}">›</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

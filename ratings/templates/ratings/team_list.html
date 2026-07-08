@@ -1,0 +1,61 @@
+{% extends 'ratings/base.html' %}
+{% load team_tags %}
+{% block title %}Teams — FootRate{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Teams</h1>
+    {% if user.username == 'admin' %}
+      <a href="{% url 'team_add' %}" class="btn btn-green">+ Add Team</a>
+    {% endif %}
+  </div>
+
+  <form method="get" class="search-row">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search teams or leagues…" />
+    <button type="submit" class="btn btn-gold">Search</button>
+    {% if q %}<a href="{% url 'team_list' %}" class="btn btn-ghost">Clear</a>{% endif %}
+  </form>
+
+  <div class="grid-2">
+    {% for team in page %}
+      <div class="team-card">
+        <div class="team-card-top">
+          {% if team.logo %}
+            <img src="{{ team|team_logo_url }}" alt="{{ team.name }}" class="team-logo" style="width:50px;height:50px;">
+          {% else %}
+            <div class="badge-circle" style="background:{{ team.color }};width:50px;height:50px;font-size:14px;">{{ team.short_name }}</div>
+          {% endif %}
+          <div>
+            <div class="team-card-name">{{ team.name }}</div>
+            <div class="team-card-sub">{{ team.league }} · {{ team.player_count }} player{{ team.player_count|pluralize }}</div>
+          </div>
+        </div>
+        <div class="team-card-btns">
+          <a href="{% url 'team_detail' team.pk %}" class="btn btn-ghost btn-sm">View Squad</a>
+          {% if user.username == 'admin' %}
+            <a href="{% url 'team_edit' team.pk %}"   class="btn btn-ghost btn-sm">Edit</a>
+            <a href="{% url 'team_delete' team.pk %}" class="btn btn-danger btn-sm">Delete</a>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div style="grid-column:1/-1;text-align:center;padding:50px;color:var(--muted);">
+        <div style="font-size:42px;margin-bottom:10px;">🏟️</div>
+        No teams found.
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page.has_other_pages %}
+    <div class="pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ q }}">‹</a>{% endif %}
+      {% for n in page.paginator.page_range %}
+        {% if page.number == n %}<span class="current">{{ n }}</span>
+        {% else %}<a href="?page={{ n }}&q={{ q }}">{{ n }}</a>{% endif %}
+      {% endfor %}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ q }}">›</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
